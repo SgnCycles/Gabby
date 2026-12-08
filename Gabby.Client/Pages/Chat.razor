@@ -1,72 +1,86 @@
 @page "/chat"
 @rendermode InteractiveWebAssembly
+@using Gabby.Models
 @using Microsoft.AspNetCore.SignalR.Client
 @inject NavigationManager Navigation
 @implements IAsyncDisposable
 
 <PageTitle>Chat</PageTitle>
 
-<div class="form-group">
-    <label>
-        User:
-        <input @bind="userInput" />
-    </label>
-</div>
-<div class="form-group">
-    <label>
-        Message:
-        <input @bind="messageInput" size="50" />
-    </label>
-</div>
-<button @onclick="Send" disabled="@(!IsConnected)">Send</button>
-
-<hr>
-
-<ul id="messagesList">
-    @foreach (var message in messages)
+<div class="container overflow-auto shadow-sm p-3 mb-5 bg-white rounded" style="height: 500px;">
+    @if (!messages.Any())
     {
-        <li>@message</li>
+        <p>No messages yet, start chatting!</p>
     }
-</ul>
+    @foreach (var userMessage in messages)
+    {
+        <div class="row mb-3 d-flex @(userMessage.CurrentUser ? "justify-content-end" : "")">
+            <div class="card shadow @(userMessage.CurrentUser ? "color-green mr-5" : "")" style="width: 18rem;">
+                <div class="card-header">
+                    @userMessage.Username
+                </div>
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item">@userMessage.Message</li>
+                </ul>
+                <div class="small">@userMessage.TimeSent.ToString("HH:mm | MMM dd")</div>
+            </div>
+        </div>
+    }
+</div>
+<div class="container">
+    <div class="row">
+        <div class="col-3">
+            <input @bind="usernameInput" type="text" class="form-control" placeholder="Username" readonly="@isUserReadOnly"/>
+        </div>
+        <div class="col-6">
+            <textarea @bind="messageInput" class="form-control" placeholder="Your message"></textarea>
+        </div>
+        <div class="col-3">
+            <button type="button" @onclick="Send" disabled="@(!IsConnected)">Send</button>
+        </div>
+    </div>
+</div>
 
 @code {
     private HubConnection? hubConnection;
-    private List<string> messages = [];
-    private string? userInput;
+    private List<UserMessage> messages = [];
+    private string? usernameInput;
     private string? messageInput;
+    private bool isUserReadOnly = false;
+    public bool IsConnected => hubConnection?.State == HubConnectionState.Connected;
 
     protected override async Task OnInitializedAsync()
-    {
-        hubConnection = new HubConnectionBuilder()
-            .WithUrl(Navigation.ToAbsoluteUri("/chathub"))
-            .Build();
-
-        hubConnection.On<string, string>("ReceiveMessage", (user, message) =>
         {
-            var encodedMsg = $"{user}: {message}";
-            messages.Add(encodedMsg);
-            InvokeAsync(StateHasChanged);
-        });
+            hubConnection = new HubConnectionBuilder()
+                .WithUrl(Navigation.ToAbsoluteUri("/chathub"))
+                .Build();
 
-        await hubConnection.StartAsync();
-    }
+            hubConnection.On<string, string>("ReceiveMessage", (user, message) =>
+            {
+                messages.Add(new UserMessage {Username = user, Message = message, CurrentUser = user == usernameInput, TimeSent = DateTime.Now});
 
-    private async Task Send()
-    {
-        if (hubConnection is not null)
-        {
-            await hubConnection.SendAsync("SendMessage", userInput, messageInput);
+                StateHasChanged();
+            });
+
+            await hubConnection.StartAsync();
         }
-    }
 
-    public bool IsConnected =>
-        hubConnection?.State == HubConnectionState.Connected;
-
-    public async ValueTask DisposeAsync()
-    {
-        if (hubConnection is not null)
+        private async Task Send()
         {
-            await hubConnection.DisposeAsync();
+            if (hubConnection is not null && (!string.IsNullOrEmpty(usernameInput) && !string.IsNullOrEmpty(messageInput)))
+            {
+                await hubConnection.SendAsync("SendMessage", usernameInput, messageInput);
+
+                isUserReadOnly = true;
+                messageInput = string.Empty;
+            }
         }
-    }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (hubConnection is not null)
+            {
+                await hubConnection.DisposeAsync();
+            }
+        }
 }
