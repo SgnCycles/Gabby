@@ -1,6 +1,6 @@
 @page "/chat"
 @rendermode InteractiveWebAssembly
-@using Gabby.Models
+@using Gabby.Client.Models
 @using Microsoft.AspNetCore.SignalR.Client
 @inject NavigationManager Navigation
 @implements IAsyncDisposable
@@ -29,9 +29,6 @@
 </div>
 <div class="container">
     <div class="row">
-        <div class="col-3">
-            <input @bind="usernameInput" type="text" class="form-control" placeholder="Username" readonly="@isUserReadOnly"/>
-        </div>
         <div class="col-6">
             <textarea @bind="messageInput" class="form-control" placeholder="Your message"></textarea>
         </div>
@@ -44,7 +41,8 @@
 @code {
     private HubConnection? hubConnection;
     private List<UserMessage> messages = [];
-    private string? usernameInput;
+    [SupplyParameterFromQuery(Name = "username")]
+    public string? Username {get; set; }
     private string? messageInput;
     private bool isUserReadOnly = false;
     public bool IsConnected => hubConnection?.State == HubConnectionState.Connected;
@@ -57,7 +55,7 @@
 
             hubConnection.On<string, string>("ReceiveMessage", (user, message) =>
             {
-                messages.Add(new UserMessage {Username = user, Message = message, CurrentUser = user == usernameInput, TimeSent = DateTime.Now});
+                messages.Add(new UserMessage {Username = user, Message = message, CurrentUser = user == Username, TimeSent = DateTime.Now});
 
                 StateHasChanged();
             });
@@ -67,9 +65,9 @@
 
         private async Task Send()
         {
-            if (hubConnection is not null && (!string.IsNullOrEmpty(usernameInput) && !string.IsNullOrEmpty(messageInput)))
+            if (hubConnection is not null && !string.IsNullOrEmpty(messageInput))
             {
-                await hubConnection.SendAsync("SendMessage", usernameInput, messageInput);
+                await hubConnection.SendAsync("SendMessage", Username, messageInput);
 
                 isUserReadOnly = true;
                 messageInput = string.Empty;

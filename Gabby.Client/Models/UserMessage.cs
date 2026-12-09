@@ -1,6 +1,6 @@
 using System;
 
-namespace Gabby.Models;
+namespace Gabby.Client.Models;
 
 public class UserMessage
 {
