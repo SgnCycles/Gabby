@@ -21,5 +21,12 @@ public static class MessagesEndpoint
         .AsNoTracking()
         .ToListAsync()
     );
+
+    //delete user messages
+    group.MapDelete("/", async (string Username, ChatMessageContext dbContext) =>
+    {
+     await dbContext.UserMessages.Where(message => message.Username == Username).ExecuteDeleteAsync();
+     return Results.NoContent(); 
+    });
   }
 }
