@@ -1,19 +1,12 @@
 ﻿@inherits LayoutComponentBase
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
-
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
-
+<div class="page d-flex flex-column min-vh-100">
+    <main class="flex-grow-1">
         <article class="content px-4">
             @Body
         </article>
     </main>
+    <PageFooter />
 </div>
 
 <div id="blazor-error-ui" data-nosnippet>
