@@ -1,8 +1,10 @@
 @page "/chat"
-@rendermode InteractiveWebAssembly
+@rendermode @(new InteractiveWebAssemblyRenderMode (prerender: false))
 @using Gabby.Client.Models
+@using Gabby.Client.Dtos
 @using Microsoft.AspNetCore.SignalR.Client
 @inject NavigationManager Navigation
+@inject HttpClient Http
 @implements IAsyncDisposable
 
 <PageTitle>Chat</PageTitle>
@@ -48,7 +50,20 @@
     public bool IsConnected => hubConnection?.State == HubConnectionState.Connected;
 
     protected override async Task OnInitializedAsync()
+    {
+        var allMessages = await Http.GetFromJsonAsync<List<UserMessageDto>>("/messages");
+        if(allMessages is not null)
         {
+            messages = allMessages.Select(message => new UserMessage
+            {
+                Id = message.Id,
+                Username = message.Username,
+                Message = message.Message,
+                TimeSent = message.TimeSent,
+                CurrentUser = message.Username == Username,
+            }).ToList();
+            
+        }
             hubConnection = new HubConnectionBuilder()
                 .WithUrl(Navigation.ToAbsoluteUri("/chathub"))
                 .Build();
