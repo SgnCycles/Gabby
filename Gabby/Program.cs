@@ -1,17 +1,19 @@
 using Microsoft.AspNetCore.ResponseCompression;
 using Gabby.Hubs;
-using Gabby.Client.Pages;
 using Gabby.Components;
+using Microsoft.EntityFrameworkCore;
+using Gabby.Data;
+using Gabby.Endpoints;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+builder.Services.AddDbContext<ChatMessageContext>(options => options.UseSqlite(builder.Configuration.GetConnectionString("chat")));
+
 builder.Services.AddRazorComponents()
     .AddInteractiveWebAssemblyComponents();
 
 builder.Services.AddSignalR();
 
-//compreses the data sent between server and client to make it faster
 builder.Services.AddResponseCompression(opts =>
 {
     opts.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(
@@ -22,7 +24,6 @@ var app = builder.Build();
 
 app.UseResponseCompression();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseWebAssemblyDebugging();
@@ -30,7 +31,6 @@ if (app.Environment.IsDevelopment())
 else
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
@@ -44,5 +44,8 @@ app.MapRazorComponents<App>()
     .AddAdditionalAssemblies(typeof(Gabby.Client._Imports).Assembly);
 
 app.MapHub<ChatHub>("/chathub");
+
+app.MapMessagesEndpoint();
+app.MigrateDb();
 
 app.Run();
