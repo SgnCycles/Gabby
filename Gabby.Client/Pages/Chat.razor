@@ -39,6 +39,9 @@
         </div>
     </div>
 </div>
+<div>
+    <button type="button" @onclick="ExitChat">Exit Chat</button>
+</div>
 
 @code {
     private HubConnection? hubConnection;
@@ -62,32 +65,38 @@
                 TimeSent = message.TimeSent,
                 CurrentUser = message.Username == Username,
             }).ToList();
-            
+
         }
-            hubConnection = new HubConnectionBuilder()
-                .WithUrl(Navigation.ToAbsoluteUri("/chathub"))
-                .Build();
+        hubConnection = new HubConnectionBuilder()
+            .WithUrl(Navigation.ToAbsoluteUri("/chathub"))
+            .Build();
 
-            hubConnection.On<string, string>("ReceiveMessage", (user, message) =>
-            {
-                messages.Add(new UserMessage {Username = user, Message = message, CurrentUser = user == Username, TimeSent = DateTime.Now});
-
-                StateHasChanged();
-            });
-
-            await hubConnection.StartAsync();
-        }
-
-        private async Task Send()
+        hubConnection.On<string, string>("ReceiveMessage", (user, message) =>
         {
-            if (hubConnection is not null && !string.IsNullOrEmpty(messageInput))
-            {
-                await hubConnection.SendAsync("SendMessage", Username, messageInput);
+            messages.Add(new UserMessage {Username = user, Message = message, CurrentUser = user == Username, TimeSent = DateTime.Now});
 
-                isUserReadOnly = true;
-                messageInput = string.Empty;
-            }
+            StateHasChanged();
+        });
+
+        await hubConnection.StartAsync();
+    }
+
+    private async Task Send()
+    {
+        if (hubConnection is not null && !string.IsNullOrEmpty(messageInput))
+        {
+            await hubConnection.SendAsync("SendMessage", Username, messageInput);
+
+            isUserReadOnly = true;
+            messageInput = string.Empty;
         }
+    }
+
+    private async Task ExitChat()
+    {
+        await Http.DeleteAsync($"/messages?username={Uri.EscapeDataString(Username!)}");
+        Navigation.NavigateTo("/");
+    }
 
         public async ValueTask DisposeAsync()
         {
