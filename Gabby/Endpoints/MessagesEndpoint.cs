@@ -8,25 +8,24 @@ public static class MessagesEndpoint
 {
   public static void MapMessagesEndpoint(this WebApplication app)
   {
-    var group = app.MapGroup("/messages");
+      var group = app.MapGroup("/messages");
 
-    group.MapGet("/", async (ChatMessageContext dbContext) =>
-        await dbContext.UserMessages
-        .Select(message => new UserMessageDto(
-                message.Id,
-                message.Username,
-                message.Message,
-                message.TimeSent
-        ))
-        .AsNoTracking()
-        .ToListAsync()
-    );
+      group.MapGet("/", async (ChatMessageContext dbContext) =>
+          await dbContext.UserMessages
+          .Select(message => new UserMessageDto(
+                  message.Id,
+                  new UserDto(message.UserId, message.User!.Username),
+                  message.Message,
+                  message.TimeSent
+          ))
+          .AsNoTracking()
+          .ToListAsync()
+      );
 
-    //delete user messages
-    group.MapDelete("/", async (string Username, ChatMessageContext dbContext) =>
-    {
-     await dbContext.UserMessages.Where(message => message.Username == Username).ExecuteDeleteAsync();
-     return Results.NoContent(); 
-    });
+    group.MapDelete("/", async (int UserId, ChatMessageContext dbContext) =>
+      {
+        await dbContext.UserMessages.Where(message => message.UserId == UserId).ExecuteDeleteAsync();
+        return Results.NoContent();
+      });
   }
 }

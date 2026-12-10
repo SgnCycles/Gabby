@@ -1,11 +1,13 @@
 @page "/chat"
 @rendermode @(new InteractiveWebAssemblyRenderMode (prerender: false))
-@using Gabby.Client.Models
 @using Gabby.Client.Dtos
+@using Gabby.Client.Models
 @using Microsoft.AspNetCore.SignalR.Client
+@using System.Net.Http.Json
 @inject NavigationManager Navigation
 @inject HttpClient Http
 @implements IAsyncDisposable
+@using Microsoft.AspNetCore.Components.Web
 
 <PageTitle>Chat</PageTitle>
 
@@ -19,7 +21,7 @@
         <div class="row mb-3 d-flex @(userMessage.CurrentUser ? "justify-content-end" : "")">
             <div class="card shadow @(userMessage.CurrentUser ? "color-green mr-5" : "")" style="width: 18rem;">
                 <div class="card-header">
-                    @userMessage.Username
+                    @userMessage.User?.Username
                 </div>
                 <ul class="list-group list-group-flush">
                     <li class="list-group-item">@userMessage.Message</li>
@@ -32,7 +34,7 @@
 <div class="container">
     <div class="row">
         <div class="col-6">
-            <textarea @bind="messageInput" class="form-control" placeholder="Your message"></textarea>
+            <textarea @bind="messageInput" class="form-control" placeholder="Your message" @onkeydown="SendMessageByEnter"></textarea>
         </div>
         <div class="col-3">
             <button type="button" @onclick="Send" disabled="@(!IsConnected)">Send</button>
@@ -46,6 +48,10 @@
 @code {
     private HubConnection? hubConnection;
     private List<UserMessage> messages = [];
+
+    [SupplyParameterFromQuery(Name = "userId")]
+    public int UserId {get; set;}
+
     [SupplyParameterFromQuery(Name = "username")]
     public string? Username {get; set; }
     private string? messageInput;
@@ -60,10 +66,14 @@
             messages = allMessages.Select(message => new UserMessage
             {
                 Id = message.Id,
-                Username = message.Username,
+                User = new User
+                {
+                    Id =  message.UserDto.Id,
+                    Username =  message.UserDto.Username,
+                },
                 Message = message.Message,
                 TimeSent = message.TimeSent,
-                CurrentUser = message.Username == Username,
+                CurrentUser = message.UserDto.Username == Username,
             }).ToList();
 
         }
@@ -71,9 +81,17 @@
             .WithUrl(Navigation.ToAbsoluteUri("/chathub"))
             .Build();
 
-        hubConnection.On<string, string>("ReceiveMessage", (user, message) =>
+        hubConnection.On<UserDto, string>("ReceiveMessage", (user, message) =>
         {
-            messages.Add(new UserMessage {Username = user, Message = message, CurrentUser = user == Username, TimeSent = DateTime.Now});
+            messages.Add(new UserMessage {
+             User = new User
+                {
+                    Id =  user.Id,
+                    Username =  user.Username,
+                },
+                Message = message,
+                CurrentUser = user.Username == Username,
+                TimeSent = DateTime.Now});
 
             StateHasChanged();
         });
@@ -85,20 +103,30 @@
     {
         if (hubConnection is not null && !string.IsNullOrEmpty(messageInput))
         {
-            await hubConnection.SendAsync("SendMessage", Username, messageInput);
+            var user = new UserDto(UserId, Username!);
+
+            await hubConnection.SendAsync("SendMessage", user, messageInput);
 
             isUserReadOnly = true;
             messageInput = string.Empty;
         }
     }
 
-    private async Task ExitChat()
+    private async Task SendMessageByEnter(KeyboardEventArgs e)
     {
-        await Http.DeleteAsync($"/messages?username={Uri.EscapeDataString(Username!)}");
-        Navigation.NavigateTo("/");
+        if (e.Key == "Enter")
+        {
+            await Send();
+        }
     }
 
-        public async ValueTask DisposeAsync()
+    private async Task ExitChat()
+    {
+        await Http.DeleteAsync($"/messages?userId={UserId}");
+        await Http.DeleteAsync($"/users?userId={UserId}");
+        Navigation.NavigateTo("/");
+    }
+    public async ValueTask DisposeAsync()
         {
             if (hubConnection is not null)
             {

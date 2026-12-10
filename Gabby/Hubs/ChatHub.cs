@@ -1,5 +1,5 @@
 using Gabby.Client.Models;
-using Gabby.Components;
+using Gabby.Client.Dtos;
 using Gabby.Data;
 using Microsoft.AspNetCore.SignalR;
 
@@ -13,11 +13,11 @@ public class ChatHub : Hub
     {
         _context = context;
     }
-    public async Task SendMessage(string user, string message)
+    public async Task SendMessage(UserDto user, string message)
     {
         var newMessage = new UserMessage
         {
-            Username = user,
+            UserId = user.Id,
             Message = message,
             TimeSent = DateTime.Now
         };
@@ -27,5 +27,4 @@ public class ChatHub : Hub
 
         await Clients.All.SendAsync("ReceiveMessage", user, message);
     }
-
 }
