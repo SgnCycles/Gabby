@@ -46,6 +46,7 @@ app.MapRazorComponents<App>()
 app.MapHub<ChatHub>("/chathub");
 
 app.MapMessagesEndpoint();
+app.MapUsersEndpoint();
 app.MigrateDb();
 
 app.Run();

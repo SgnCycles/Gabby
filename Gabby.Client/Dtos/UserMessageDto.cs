@@ -1,3 +1,2 @@
 namespace Gabby.Client.Dtos;
-
-public record UserMessageDto(int Id, string? Username, string? Message, DateTime TimeSent);
+public record UserMessageDto(int Id, UserDto UserDto, string? Message, DateTime TimeSent);
