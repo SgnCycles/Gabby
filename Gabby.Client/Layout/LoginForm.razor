@@ -4,18 +4,23 @@
 @inject HttpClient Http
 @inject NavigationManager Navigation
 
-<EditForm Model="@usernameInput" OnValidSubmit="EnterChat" FormName="UsernameForm" class="container min-vh-100 d-flex justify-content-center align-items-center">
+
+<EditForm Model="@usernameInput" OnValidSubmit="EnterChat" FormName="UsernameForm" class="loginForm">
     <DataAnnotationsValidator />
-    <ValidationSummary />
-    <h1 class="text-center">A Place To Talk</h1>
-    <div class="mb-3">
-      <label for="usernameInput" class="form-label">Username</label>
-      <InputText class="form-control" id="usernameInput" placeholder="e.g Iva123..." @bind-Value="usernameInput.Username" />
+    <div class="loginImageContainer">
+        <img src="images/chatLogin.png" alt="chat logo" class="loginImage"/>
     </div>
-    <div class="col-auto">
-      <button type="submit" class="btn btn-primary w-100">Enter the Chat</button>
+    <h1 class="loginHeader">A Place To Talk</h1>
+    <div class="inputForm">
+        <label for="usernameInput" class="loginLabel">Username</label>
+        <InputText class="loginInput" id="usernameInput" placeholder="e.g Name123..." @bind-Value="usernameInput.Username" />
+    </div>
+    <ValidationSummary />
+    <div class="loginButtonContainer">
+        <button type="submit" class="loginButton">Enter the Chat</button>
     </div>
 </EditForm>
+
 
 @code {
     private UsernameInput usernameInput = new();
