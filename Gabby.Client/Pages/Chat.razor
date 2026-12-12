@@ -4,45 +4,53 @@
 @using Gabby.Client.Models
 @using Microsoft.AspNetCore.SignalR.Client
 @using System.Net.Http.Json
+@using Microsoft.AspNetCore.Components.Web
 @inject NavigationManager Navigation
 @inject HttpClient Http
 @implements IAsyncDisposable
-@using Microsoft.AspNetCore.Components.Web
 
 <PageTitle>Chat</PageTitle>
 
-<div class="container overflow-auto shadow-sm p-3 mb-5 bg-white rounded" style="height: 500px;">
-    @if (!messages.Any())
-    {
-        <p>No messages yet, start chatting!</p>
-    }
-    @foreach (var userMessage in messages)
-    {
-        <div class="row mb-3 d-flex @(userMessage.CurrentUser ? "justify-content-end" : "")">
-            <div class="card shadow @(userMessage.CurrentUser ? "color-green mr-5" : "")" style="width: 18rem;">
-                <div class="card-header">
-                    @userMessage.User?.Username
+<div class="chatPage">
+    <div class="exitButtonContainer">
+        <button class="exitButton" type="button" @onclick="ExitChat">Exit Chat</button>
+    </div>
+    <div class="chatBody">
+        <div class="chatMessageContainer">
+            @if (!messages.Any())
+            {
+                <p>No messages yet, start chatting!</p>
+            }
+            @foreach (var userMessage in messages)
+            {
+                <div class="messageLine @(userMessage.CurrentUser ? "messagePosition" : "")">
+                    <div class="messageContainer">
+                        <div class="sentInfo">
+                            <div class="messageSender">
+                                @userMessage.User?.Username
+                            </div>
+                            <div>
+                                <p class="messageTime">@userMessage.TimeSent.ToString("HH:mm | MMM dd")</p>
+                            </div>
+                        </div>
+                        <div class="message @(userMessage.CurrentUser ? "messageUser" : "messageOthers")">
+                            <div>
+                                <p>@userMessage.Message</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <ul class="list-group list-group-flush">
-                    <li class="list-group-item">@userMessage.Message</li>
-                </ul>
-                <div class="small">@userMessage.TimeSent.ToString("HH:mm | MMM dd")</div>
+            }
+        </div>
+        <div class="chatInputContainer">
+            <div class="chatTextContainer">
+                <textarea @bind="messageInput" class="messageInputField" placeholder="Your message" @onkeydown="SendMessageByEnter"></textarea>
+            </div>
+            <div class="sendButtonContainer">
+                <button class="sendButton" type="button" @onclick="Send" disabled="@(!IsConnected)">Send</button>
             </div>
         </div>
-    }
-</div>
-<div class="container">
-    <div class="row">
-        <div class="col-6">
-            <textarea @bind="messageInput" class="form-control" placeholder="Your message" @onkeydown="SendMessageByEnter"></textarea>
-        </div>
-        <div class="col-3">
-            <button type="button" @onclick="Send" disabled="@(!IsConnected)">Send</button>
-        </div>
     </div>
-</div>
-<div>
-    <button type="button" @onclick="ExitChat">Exit Chat</button>
 </div>
 
 @code {
