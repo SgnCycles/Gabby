@@ -1,4 +1,5 @@
 namespace Gabby.Client.Models;
+
 public class UserMessage
 {
     public int Id { get; set; }
