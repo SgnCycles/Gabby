@@ -20,8 +20,15 @@ body {
 .validationMessageContainer {
   min-height: 40px;
 }
+
 .validation-message {
   color: #e50000;
+  list-style-type: none;
+  padding-left: 0;
+}
+
+.validation-errors {
+  padding-left: 0;
 }
 
 .blazor-error-boundary {
