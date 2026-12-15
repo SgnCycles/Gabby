@@ -1,162 +1,17 @@
 @page "/chat"
-@rendermode @(new InteractiveWebAssemblyRenderMode (prerender: false))
-@using Gabby.Client.Dtos
-@using Gabby.Client.Models
-@using Microsoft.AspNetCore.SignalR.Client
-@using System.Net.Http.Json
-@using Microsoft.AspNetCore.Components.Web
-@inject NavigationManager Navigation
-@inject HttpClient Http
-@implements IAsyncDisposable
-@inject IJSRuntime JS
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+@using Microsoft.AspNetCore.Components
+@using Gabby.Client.Components
 
 <PageTitle>Chat</PageTitle>
 
-<div class="chatPage">
-    <div class="exitButtonContainer">
-        <button class="exitButton" type="button" @onclick="ExitChat">Exit Chat</button>
-    </div>
-    <div class="chatBody">
-        <div class="chatMessageContainer" @ref="chatMessages">
-            @if (!messages.Any())
-            {
-                <p>No messages yet, start chatting!</p>
-            }
-            @foreach (var userMessage in messages)
-            {
-                <div class="messageLine @(userMessage.CurrentUser ? "messagePosition" : "")">
-                    <div class="messageContainer">
-                        <div class="sentInfo">
-                            <div class="messageSender">
-                                @userMessage.User?.Username
-                            </div>
-                            <div>
-                                <p class="messageTime">@userMessage.TimeSent.ToString("HH:mm | MMM dd")</p>
-                            </div>
-                        </div>
-                        <div class="message @(userMessage.CurrentUser ? "messageUser" : "messageOthers")">
-                            <div>
-                                <p class="messageText">@userMessage.Message</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            }
-        </div>
-        <div class="chatInputContainer">
-            <div class="chatTextContainer">
-                <textarea @bind="messageInput" class="messageInputField" placeholder="Your message" @onkeydown="SendMessageByEnter"></textarea>
-            </div>
-            <div class="sendButtonContainer">
-                <button class="sendButton" type="button" @onclick="Send" disabled="@(!IsConnected)">Send</button>
-            </div>
-        </div>
-    </div>
-</div>
+<ChatWindow UserId="@UserId" Username="@Username" />
 
-@code {
-    private HubConnection? hubConnection;
-    private List<UserMessage> messages = [];
-
+@code
+{
     [SupplyParameterFromQuery(Name = "userId")]
-    public int UserId {get; set;}
+    public int UserId { get; set; }
 
     [SupplyParameterFromQuery(Name = "username")]
-    public string? Username {get; set; }
-    private string? messageInput;
-    private bool isUserReadOnly = false;
-    public bool IsConnected => hubConnection?.State == HubConnectionState.Connected;
-    private ElementReference chatMessages;
-    private bool shouldScrollToBottom;
-
-    protected override async Task OnInitializedAsync()
-    {
-        var allMessages = await Http.GetFromJsonAsync<List<UserMessageDto>>("/messages");
-        if(allMessages is not null)
-        {
-            messages = allMessages.Select(message => new UserMessage
-            {
-                Id = message.Id,
-                User = new User
-                {
-                    Id =  message.UserDto.Id,
-                    Username =  message.UserDto.Username,
-                },
-                Message = message.Message,
-                TimeSent = message.TimeSent,
-                CurrentUser = message.UserDto.Username == Username,
-            }).ToList();
-        }
-
-        shouldScrollToBottom = true;
-
-        hubConnection = new HubConnectionBuilder()
-            .WithUrl(Navigation.ToAbsoluteUri("/chathub"))
-            .Build();
-
-        hubConnection.On<UserDto, string>("ReceiveMessage", async (user, message) =>
-        {
-            await InvokeAsync(()=>
-            {
-            messages.Add(new UserMessage {
-             User = new User
-                {
-                    Id =  user.Id,
-                    Username =  user.Username,
-                },
-                Message = message,
-                CurrentUser = user.Username == Username,
-                TimeSent = DateTime.Now});
-
-            shouldScrollToBottom = true;
-            StateHasChanged();
-            });
-        });
-
-        await hubConnection.StartAsync();
-    }
-
-    private async Task Send()
-    {
-        if (hubConnection is not null && !string.IsNullOrEmpty(messageInput))
-        {
-            var user = new UserDto(UserId, Username!);
-
-            await hubConnection.SendAsync("SendMessage", user, messageInput);
-
-            isUserReadOnly = true;
-            messageInput = string.Empty;
-        }
-    }
-
-    private async Task SendMessageByEnter(KeyboardEventArgs e)
-    {
-        if (e.Key == "Enter")
-        {
-            await Send();
-        }
-    }
-
-    private async Task ExitChat()
-    {
-        await Http.DeleteAsync($"/messages?userId={UserId}");
-        await Http.DeleteAsync($"/users?userId={UserId}");
-        Navigation.NavigateTo("/");
-    }
-    public async ValueTask DisposeAsync()
-    {
-        if (hubConnection is not null)
-        {
-            await hubConnection.DisposeAsync();
-        }
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        if(shouldScrollToBottom)
-        {
-            shouldScrollToBottom = false;
-            await JS.InvokeVoidAsync("scrollChatToBottom", chatMessages);
-        }
-    }
+    public string? Username { get; set; }
 }

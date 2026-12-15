@@ -7,22 +7,24 @@
 <EditForm Model="@usernameInput" OnValidSubmit="EnterChat" FormName="UsernameForm" class="loginForm">
     <DataAnnotationsValidator />
     <div class="loginImageContainer">
-        <img src="images/chatLogin.png" alt="chat logo" class="loginImage"/>
+        <img src="images/chatLogin.png" alt="chat logo" class="loginImage" />
     </div>
     <h1 class="loginHeader">A Place To Talk</h1>
     <div class="inputForm">
         <label for="usernameInput" class="loginLabel">Username</label>
-        <InputText class="loginInput" id="usernameInput" placeholder="e.g Name123..." @bind-Value="usernameInput.Username" />
+        <InputText class="loginInput" id="usernameInput" placeholder="e.g Name123..."
+                   @bind-Value="usernameInput.Username" />
     </div>
-    <ValidationSummary />
+    <div class="validationMessageContainer">
+        <ValidationSummary />
+    </div>
     <div class="loginButtonContainer">
         <button type="submit" class="loginButton">Enter the Chat</button>
     </div>
 </EditForm>
 
-
 @code {
-    private UsernameInput usernameInput = new();
+    private UsernameInput usernameInput = new UsernameInput();
     public async Task EnterChat()
     {
         var newUser = new CreateUserDto
@@ -45,10 +47,5 @@
         }
         
         Navigation.NavigateTo($"/chat?userId={user.Id}&username={Uri.EscapeDataString(usernameInput.Username)}");
-    }
-
-    protected override void OnInitialized()
-    {
-        usernameInput = new UsernameInput();
     }
 }

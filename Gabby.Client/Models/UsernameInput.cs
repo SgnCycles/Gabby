@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 
 namespace Gabby.Client.Models;
+
 public class UsernameInput
 {
     [Required(ErrorMessage = "Username is required")]

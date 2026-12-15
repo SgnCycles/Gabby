@@ -7,11 +7,11 @@ namespace Gabby.Hubs;
 
 public class ChatHub : Hub
 {
-    private readonly ChatMessageContext _context;
+    private readonly ChatMessageContext dbContext;
 
     public ChatHub(ChatMessageContext context)
     {
-        _context = context;
+        dbContext = context;
     }
     public async Task SendMessage(UserDto user, string message)
     {
@@ -22,8 +22,8 @@ public class ChatHub : Hub
             TimeSent = DateTime.Now
         };
 
-        _context.UserMessages.Add(newMessage);
-        await _context.SaveChangesAsync();
+        dbContext.UserMessages.Add(newMessage);
+        await dbContext.SaveChangesAsync();
 
         await Clients.All.SendAsync("ReceiveMessage", user, message);
     }
